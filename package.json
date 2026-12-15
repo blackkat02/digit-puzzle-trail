@@ -1,0 +1,19 @@
+{
+  "name": "digit-puzzle-trail",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "start": "node solve.ts data/source.txt",
+    "test": "node --test",
+    "check": "node check.ts data/source.txt answer.txt",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "typescript": "^7.0.2"
+  }
+}
