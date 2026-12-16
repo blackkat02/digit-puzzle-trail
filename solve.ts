@@ -9,20 +9,35 @@ function main(): void {
     process.exit(1);
   }
 
-  const text = readFileSync(file, "utf8");
+  let text: string;
 
-  const fragments = parseFragments(text);
+  try {
+    text = readFileSync(file, "utf8");
+  } catch {
+    console.error(`Не вдалося прочитати файл: ${file}`);
+    process.exit(1);
+  }
+
+  const { fragments, skipped } = parseFragments(text);
   console.error(`fragments: ${fragments.length}`);
+
+  if (skipped.length > 0) {
+    console.error(`Пропущено: ${skipped.length}, рядки: ${skipped.join(", ")}`);
+  }
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) main();
 
-export function parseFragments(text: string): string[] {
+export function parseFragments(text: string): { fragments: string[]; skipped: number[] } {
   const fragments: string[] = [];
-  for (const raw of text.split(/\r?\n/)) {
+  const skipped: number[] = [];
+
+  for (const [i, raw] of text.split(/\r?\n/).entries()) {
     const line = raw.trim();
     if (line === "") continue;
     if (/^\d{6}$/.test(line)) fragments.push(line);
+    else skipped.push(i + 1);
   }
-  return fragments;
+
+  return { fragments, skipped };
 }
