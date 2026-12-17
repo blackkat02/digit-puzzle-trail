@@ -28,3 +28,13 @@ export function buildGraph(edges: Edge[]): Graph {
   return { adj, inDeg, outDeg };
 }
 
+export function localBound(graph: Graph, fragmentsLength: number): number {
+  let bound = 0;
+  const { inDeg, outDeg } = graph;
+
+  for (let i = 0; i < CODE_COUNT; i++) {
+    bound += Math.min(inDeg[i], outDeg[i]);
+  }
+
+  return fragmentsLength === bound ? bound : bound + 1;
+}

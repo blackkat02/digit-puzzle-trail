@@ -1,12 +1,12 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { buildGraph, parseEdges } from "./graph.ts";
+import { buildGraph, localBound, parseEdges } from "./graph.ts";
 
 function main(): void {
   const file = process.argv[2];
 
   if (!file) {
-    console.error("Використання: node solve.ts <file.txt>");
+    console.error("Usage: node solve.ts <file.txt>");
     process.exit(1);
   }
 
@@ -15,7 +15,7 @@ function main(): void {
   try {
     text = readFileSync(file, "utf8");
   } catch {
-    console.error(`Не вдалося прочитати файл: ${file}`);
+    console.error(`Cannot read file: ${file}`);
     process.exit(1);
   }
 
@@ -23,11 +23,20 @@ function main(): void {
   console.error(`fragments: ${fragments.length}`);
 
   if (skipped.length > 0) {
-    console.error(`Пропущено: ${skipped.length}, рядки: ${skipped.join(", ")}`);
+    console.error(`skipped: ${skipped.length}, lines: ${skipped.join(", ")}`);
+  }
+
+  if (fragments.length === 0) {
+    console.error("No valid fragments in file");
+    process.exit(1);
   }
 
   const edges = parseEdges(fragments);
+
   const graph = buildGraph(edges);
+
+  const bound = localBound(graph, fragments.length);
+  console.error(`local bound: ${bound}`);
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) main();
