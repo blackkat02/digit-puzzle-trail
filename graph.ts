@@ -3,7 +3,17 @@ export type Graph = {
   inDeg: number[];
   outDeg: number[];
 };
-export type Edge = { from: number; to: number };
+export type Edge = {
+  from: number;
+  to: number
+};
+export type GraphStats = {
+  codes: number;    // коди, де є хоч один вхід або вихід
+  loops: number;    // фрагменти, де from === to
+  choices: number;  // коди, де виходів 2 або більше
+  noInput: number;  // коди без входів, але з виходами
+  forced: number;   // коди рівно з 1 входом і 1 виходом
+};
 
 const CODE_COUNT = 100;
 
@@ -37,4 +47,26 @@ export function localBound(graph: Graph, fragmentsLength: number): number {
   }
 
   return fragmentsLength === bound ? bound : bound + 1;
+}
+
+export function graphStats(edges: Edge[], graph: Graph): GraphStats {
+  let codes = 0;
+  let loops = 0;
+  let choices = 0;
+  let noInput = 0;
+  let forced = 0;
+  const { inDeg, outDeg } = graph;
+
+  for (let i = 0; i < CODE_COUNT; i++) {
+    if (inDeg[i] > 0 || outDeg[i] > 0) codes++;
+    if (inDeg[i] === 0 && outDeg[i] > 0) noInput++;
+    if (inDeg[i] === 1 && outDeg[i] === 1) forced++;
+    if (outDeg[i] >= 2) choices++;
+  }
+
+  for (const { from, to } of edges) {
+    if (from === to) loops++;
+  }
+  
+  return { codes, loops, choices, noInput, forced };
 }

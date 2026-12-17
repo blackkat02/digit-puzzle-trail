@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { parseFragments } from "./solve.ts";
-import { buildGraph, localBound, parseEdges } from "./graph.ts";
+import { buildGraph, graphStats, localBound, parseEdges } from "./graph.ts";
 
 test("пропускає неправильні рядки", () => {
   const result = parseFragments("123456\nabc\n789012");
@@ -64,4 +64,11 @@ test("стеля: цикл без старту", () => {
 
 test("стеля: цикл із відгалуженням", () => {
   assert.equal(boundOf(["120034", "340056", "560012", "340078"]), 4);
+});
+
+test("статистика для прикладу з умови", () => {
+  const edges = parseEdges(["608017", "248460", "962282", "994725", "177092"]);
+  assert.deepEqual(graphStats(edges, buildGraph(edges)), {
+    codes: 8, loops: 0, choices: 0, noInput: 3, forced: 2,
+  });
 });
