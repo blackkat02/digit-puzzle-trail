@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+import { buildGraph, parseEdges } from "./graph.ts";
 
 function main(): void {
   const file = process.argv[2];
@@ -24,6 +25,9 @@ function main(): void {
   if (skipped.length > 0) {
     console.error(`Пропущено: ${skipped.length}, рядки: ${skipped.join(", ")}`);
   }
+
+  const edges = parseEdges(fragments);
+  const graph = buildGraph(edges);
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) main();

@@ -7,10 +7,13 @@
     "node": ">=22.18"
   },
   "scripts": {
-    "start": "node solve.ts data/source.txt",
-    "test": "node --test",
-    "check": "node check.ts data/source.txt answer.txt",
-    "typecheck": "tsc --noEmit"
+  "start": "node solve.ts data/source.txt",
+  "dirty": "node solve.ts data/dirty.txt",
+  "test": "node --test",
+  "test:watch": "node --test --watch",
+  "typecheck": "tsc --noEmit",
+  "verify": "npm run typecheck && npm test",
+  "check": "node check.ts data/source.txt answer.txt"
   },
   "devDependencies": {
     "@types/node": "^22.20.8",

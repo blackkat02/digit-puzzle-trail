@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { parseFragments } from "./solve.ts";
+import { buildGraph, parseEdges } from "./graph.ts";
 
 test("пропускає неправильні рядки", () => {
   const result = parseFragments("123456\nabc\n789012");
@@ -21,3 +22,15 @@ test("зберігає нуль на початку фрагмента", () => {
   const result = parseFragments("012345");
   assert.deepEqual(result, { fragments: ["012345"], skipped: [] });
 });
+
+test("будує граф для прикладу з умови", () => {
+  const graph = buildGraph(parseEdges(["608017", "248460", "962282", "994725", "177092"]));
+  assert.deepEqual(graph.adj[60], [0]);
+  assert.equal(graph.inDeg[17], 1);
+});
+
+test("розрізняє однакові фрагменти за id", () => {
+  const graph = buildGraph(parseEdges(["120034", "120034"]));
+  assert.deepEqual(graph.adj[12], [0, 1]);
+});
+
