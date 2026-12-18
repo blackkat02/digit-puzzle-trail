@@ -4,18 +4,18 @@ import { chainToString } from "./chain.ts";
 
 const SAMPLE = ["608017", "248460", "962282", "994725", "177092"];
 
-test("склеює приклад з умови: спільні цифри пишуться один раз", () => {
+test("joins the task example: shared digits are written once", () => {
   assert.equal(chainToString(SAMPLE, [1, 0, 4]), "24846080177092");
 });
 
-test("порожній шлях дає порожній рядок", () => {
+test("empty path gives an empty string", () => {
   assert.equal(chainToString([], []), "");
 });
 
-test("зберігає нуль на початку ланцюжка", () => {
+test("keeps a leading zero", () => {
   assert.equal(chainToString(["012345"], [0]), "012345");
 });
 
-test("зберігає нулі на стику фрагментів", () => {
+test("keeps zeros where fragments join", () => {
   assert.equal(chainToString(["120000", "000034"], [0, 1]), "1200000034");
 });

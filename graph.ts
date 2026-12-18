@@ -8,11 +8,11 @@ export type Edge = {
   to: number
 };
 export type GraphStats = {
-  codes: number;    // коди, де є хоч один вхід або вихід
-  loops: number;    // фрагменти, де from === to
-  choices: number;  // коди, де виходів 2 або більше
-  noInput: number;  // коди без входів, але з виходами
-  forced: number;   // коди рівно з 1 входом і 1 виходом
+  codes: number;    // codes with at least one input or output
+  loops: number;    // fragments where from === to
+  choices: number;  // codes with 2 or more outputs
+  noInput: number;  // codes with outputs but no inputs
+  forced: number;   // codes with exactly 1 input and 1 output
 };
 
 const CODE_COUNT = 100;

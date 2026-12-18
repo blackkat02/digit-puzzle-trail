@@ -1,8 +1,8 @@
 import type { Edge, Graph } from "./graph.ts";
 
 export type SearchResult = {
-  path: number[];   // id фрагментів найдовшого ланцюжка
-  calls: number;    // скільки разів викликано take
+  path: number[];   // fragment ids of the longest chain
+  calls: number;    // how many times take was called
 };
 
 export function search(edges: Edge[], graph: Graph): SearchResult {
@@ -12,7 +12,6 @@ export function search(edges: Edge[], graph: Graph): SearchResult {
   let calls = 0;
 
   function take(id: number): void {
-    // бачить used, path, best, calls, edges, graph
     calls++;
     used[id] = 1;
     path.push(id);
