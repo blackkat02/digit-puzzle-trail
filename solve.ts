@@ -1,6 +1,8 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { buildGraph, graphStats, localBound, parseEdges, type Edge, type Graph } from "./graph.ts";
+import { buildGraph, graphStats, localBound, parseEdges } from "./graph.ts";
+import { chainToString } from "./chain.ts";
+import { search } from "./search.ts";
 
 function main(): void {
   const file = process.argv[2];
@@ -32,16 +34,23 @@ function main(): void {
   }
 
   const edges = parseEdges(fragments);
-  console.error("edges: ", edges);
 
   const graph = buildGraph(edges);
-  console.error("graph: ", graph);
 
   const bound = localBound(graph, fragments.length);
   console.error(`local bound: ${bound}`);
 
   const stats = graphStats(edges, graph);
   console.error(`codes: ${stats.codes}, loops: ${stats.loops}, choices: ${stats.choices}, noInput: ${stats.noInput}, forced: ${stats.forced}`);
+
+  const start = performance.now();
+  const { path, calls } = search(edges, graph);
+  const ms = Math.round(performance.now() - start);
+
+  const answer = chainToString(fragments, path);
+  console.error(`path: ${path.length} fragments, ${answer.length} digits`);
+  console.error(`search: ${calls} calls, ${ms} ms`);
+  console.log(answer);
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) main();
