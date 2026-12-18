@@ -3,6 +3,7 @@ import { fileURLToPath } from "node:url";
 import { buildGraph, graphStats, localBound, parseEdges } from "./graph.ts";
 import { chainToString } from "./chain.ts";
 import { search } from "./search.ts";
+import { parseFragments } from "./fragments.ts";
 
 function main(): void {
   const file = process.argv[2];
@@ -54,18 +55,3 @@ function main(): void {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) main();
-
-export function parseFragments(text: string): { fragments: string[]; skipped: number[] } {
-  const fragments: string[] = [];
-  const skipped: number[] = [];
-
-  for (const [i, raw] of text.split(/\r?\n/).entries()) {
-    const line = raw.trim();
-    if (line === "") continue;
-    if (/^\d{6}$/.test(line)) fragments.push(line);
-    else skipped.push(i + 1);
-  }
-
-  return { fragments, skipped };
-}
-

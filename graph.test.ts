@@ -1,27 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { parseFragments } from "./solve.ts";
 import { buildGraph, graphStats, localBound, parseEdges } from "./graph.ts";
-
-test("skips invalid lines", () => {
-  const result = parseFragments("123456\nabc\n789012");
-  assert.deepEqual(result, { fragments: ["123456", "789012"], skipped: [2] });
-});
-
-test("empty text gives empty lists", () => {
-  const result = parseFragments("");
-  assert.deepEqual(result, { fragments: [], skipped: [] });
-});
-
-test("handles Windows line endings, spaces and blank lines", () => {
-  const result = parseFragments("123456\r\n\r\n  789012  \r\n");
-  assert.deepEqual(result, { fragments: ["123456", "789012"], skipped: [] });
-});
-
-test("keeps a leading zero in a fragment", () => {
-  const result = parseFragments("012345");
-  assert.deepEqual(result, { fragments: ["012345"], skipped: [] });
-});
 
 test("builds the graph for the task example", () => {
   const graph = buildGraph(parseEdges(["608017", "248460", "962282", "994725", "177092"]));
