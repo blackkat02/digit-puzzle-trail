@@ -4,6 +4,7 @@ import { buildGraph, graphStats, localBound, parseEdges } from "./graph.ts";
 import { chainToString } from "./chain.ts";
 import { search } from "./search.ts";
 import { parseFragments } from "./fragments.ts";
+import { checkAnswer } from "./check.ts";
 
 function main(): void {
   const file = process.argv[2];
@@ -51,6 +52,13 @@ function main(): void {
   const answer = chainToString(fragments, path);
   console.error(`path: ${path.length} fragments, ${answer.length} digits`);
   console.error(`search: ${calls} calls, ${ms} ms`);
+  
+  const error = checkAnswer(fragments, answer);
+  if (error !== null) {
+    console.error(`answer check failed: ${error}`);
+    process.exit(1);
+  }
+
   console.log(answer);
 }
 
