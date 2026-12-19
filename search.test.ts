@@ -2,9 +2,10 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { buildGraph, parseEdges, type Edge } from "./graph.ts";
 import { search, type SearchResult } from "./search.ts";
+import { toBlocks } from "./prepare.ts";
 
 function run(fragments: string[]): SearchResult {
-  const edges = parseEdges(fragments);
+  const edges = toBlocks(parseEdges(fragments));
   return search(edges, buildGraph(edges));
 }
 
@@ -57,7 +58,17 @@ test("cycle with a branch: goes around the cycle, then takes the branch", () => 
 test("the path found is a valid chain", () => {
   for (const fragments of [SAMPLE, CYCLE, [...CYCLE, "340078"]]) {
     const edges = parseEdges(fragments);
-    const { path } = search(edges, buildGraph(edges));
+    const blocks = toBlocks(edges);
+    const { path } = search(blocks, buildGraph(blocks));
     assert.ok(isChain(edges, path), `not a chain: ${path}`);
   }
+});
+
+test("compares total weight, not the number of blocks", () => {
+  const blocks = [
+    { from: 1, to: 2, frags: [0], weight: 1 },
+    { from: 2, to: 3, frags: [1], weight: 1 },
+    { from: 5, to: 6, frags: [2, 3, 4], weight: 3 },
+  ];
+  assert.deepEqual(search(blocks, buildGraph(blocks)).path, [2]);
 });

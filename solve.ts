@@ -2,9 +2,9 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { buildGraph, graphStats, localBound, parseEdges } from "./graph.ts";
 import { chainToString } from "./chain.ts";
-import { search } from "./search.ts";
 import { parseFragments } from "./fragments.ts";
 import { checkAnswer } from "./check.ts";
+import { DEFAULT_STRATEGY, strategies } from "./strategies.ts";
 
 function main(): void {
   const file = process.argv[2];
@@ -42,17 +42,25 @@ function main(): void {
   const bound = localBound(graph, fragments.length);
   console.error(`local bound: ${bound}`);
 
+  const name = process.argv[3] ?? DEFAULT_STRATEGY;
+  const strategy = strategies.get(name);
+
+  if (!strategy) {
+    console.error(`Unknown strategy: ${name}. Use: ${[...strategies.keys()].join(", ")}`);
+    process.exit(1);
+  }
+
   const stats = graphStats(edges, graph);
   console.error(`codes: ${stats.codes}, loops: ${stats.loops}, choices: ${stats.choices}, noInput: ${stats.noInput}, forced: ${stats.forced}`);
 
   const start = performance.now();
-  const { path, calls } = search(edges, graph);
+  const { path, calls } = strategy(edges);
   const ms = Math.round(performance.now() - start);
 
   const answer = chainToString(fragments, path);
   console.error(`path: ${path.length} fragments, ${answer.length} digits`);
   console.error(`search: ${calls} calls, ${ms} ms`);
-  
+
   const error = checkAnswer(fragments, answer);
   if (error !== null) {
     console.error(`answer check failed: ${error}`);
