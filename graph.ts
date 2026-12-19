@@ -15,7 +15,7 @@ export type GraphStats = {
   forced: number;   // codes with exactly 1 input and 1 output
 };
 
-const CODE_COUNT = 100;
+export const CODE_COUNT = 100;
 
 export function parseEdges(fragments: string[]): Edge[] {
   return fragments.map((fragment) => ({
