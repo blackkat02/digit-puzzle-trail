@@ -101,3 +101,19 @@ export function minCostFlow(blocks: Block[], ids: number[], startBalance: number
 
   return cost;
 }
+
+// Upper bound on the weight that can still be added from the start code.
+export function flowBound(
+  blocks: Block[], graph: Graph, used: Uint8Array, start: number,
+): number {
+  const ids = reachable(blocks, graph, used, start);
+  const balance = imbalance(blocks, ids, start);
+  const cost = minCostFlow(blocks, ids, balance);
+
+  let total = 0;
+  for (const id of ids) {
+    total += blocks[id].weight;
+  }
+
+  return total - cost;
+}

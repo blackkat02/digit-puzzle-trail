@@ -5,8 +5,12 @@ export type SearchResult = {
   path: number[];   // fragment ids of the longest chain
   calls: number;    // how many times take was called
 };
+export type Bound = (
+  used: Uint8Array,
+  code: number
+) => number;
 
-export function search(edges: Block[], graph: Graph): SearchResult {
+export function search(edges: Block[], graph: Graph, bound?: Bound): SearchResult {
   const used = new Uint8Array(edges.length);
   const path: number[] = [];
   let best: number[] = [];
@@ -26,8 +30,15 @@ export function search(edges: Block[], graph: Graph): SearchResult {
     }
 
     const { to } = edges[id];
-    for (const nextId of graph.adj[to]) {
-      if (!used[nextId]) take(nextId);
+
+    const hopeless = bound !== undefined
+      && path.length % 5 === 0 
+      && len + bound(used, to) <= bestLen;
+
+    if (!hopeless) {
+      for (const nextId of graph.adj[to]) {
+        if (!used[nextId]) take(nextId);
+      } 
     }
 
     path.pop();
