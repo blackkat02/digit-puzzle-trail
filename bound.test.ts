@@ -1,8 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { imbalance, reachable } from "./bound.ts";
+import { imbalance, minCostFlow, reachable } from "./bound.ts";
 import { buildGraph, parseEdges } from "./graph.ts";
-import { toBlocks } from "./prepare.ts";
+import { toBlocks, type Block } from "./prepare.ts";
 
 const EXAMPLE = ["608017", "248460", "962492", "994740", "177092"];
 const CYCLE = ["120034", "340012", "340056", "700080"];
@@ -96,4 +96,130 @@ test("imbalance: 1 input and 10 outputs", () => {
     expected[code] = 1;
   }
   assert.deepEqual(balanceOf(fragments, 10), expected);
+});
+
+type Weighted = [from: number, to: number, weight: number];
+
+function weightedBlocks(list: Weighted[]): Block[] {
+  return list.map(([from, to, weight], id) => ({ from, to, weight, frags: [id] }));
+}
+
+// Cost of what has to be left out when the chain starts at the given code.
+function costOf(list: Weighted[], start: number): number {
+  const blocks = weightedBlocks(list);
+  const used = new Uint8Array(blocks.length);
+  const ids = reachable(blocks, buildGraph(blocks), used, start);
+  return minCostFlow(blocks, ids, imbalance(blocks, ids, start));
+}
+
+test("minCostFlow: no blocks, nothing to leave out", () => {
+  assert.equal(costOf([], 10), 0);
+});
+
+test("minCostFlow: a simple chain costs nothing", () => {
+  assert.equal(costOf([[10, 20, 1], [20, 30, 4]], 10), 0);
+});
+
+test("minCostFlow: leaves out the lighter branch", () => {
+  assert.equal(costOf([[12, 34, 1], [34, 56, 1], [34, 78, 5]], 12), 1);
+});
+
+test("minCostFlow: the cost is weight, not the number of blocks", () => {
+  assert.equal(costOf([[12, 34, 1], [34, 56, 3], [34, 78, 5]], 12), 3);
+});
+
+test("minCostFlow: compares whole branches, not single blocks", () => {
+  // 34 -> 78 -> 90 costs 1 + 1, 34 -> 56 costs 3
+  assert.equal(costOf([[12, 34, 1], [34, 56, 3], [34, 78, 1], [78, 90, 1]], 12), 2);
+});
+
+test("minCostFlow: puts a block back when the first choice was wrong", () => {
+  // first 20 -> 10 is left out, but the longest chain needs it:
+  // 10 -> 30 -> 20 -> 10 -> 40 = 7 of 12
+  const list: Weighted[] = [
+    [30, 20, 3], [30, 10, 3], [10, 40, 2], [20, 10, 1], [10, 30, 1], [20, 40, 2],
+  ];
+  assert.equal(costOf(list, 10), 5);
+});
+
+test("minCostFlow: 1 input and 10 outputs, 9 are left out", () => {
+  const list: Weighted[] = [[10, 50, 1]];
+  for (let code = 60; code < 70; code++) list.push([50, code, 1]);
+  assert.equal(costOf(list, 10), 9);
+});
+
+test("minCostFlow: does not change the balance", () => {
+  const blocks = weightedBlocks([[12, 34, 1], [34, 56, 1], [34, 78, 5]]);
+  const balance = imbalance(blocks, [0, 1, 2], 12);
+  const copy = [...balance];
+  minCostFlow(blocks, [0, 1, 2], balance);
+  assert.deepEqual(balance, copy);
+});
+
+test("minCostFlow: balance from other blocks is an error, not an endless loop", () => {
+  const blocks = weightedBlocks([[12, 34, 1]]);
+  const balance: number[] = Array(100).fill(0);
+  balance[34] = -1;
+  assert.throws(() => minCostFlow(blocks, [0], balance), /do not match/);
+});
+
+// Fixed seed: the same sets on every run.
+function randomLists(count: number, maxBlocks: number): Weighted[][] {
+  let seed = 1;
+  const random = (max: number): number => {
+    seed = (seed * 48271) % 2147483647;
+    return seed % max;
+  };
+
+  return Array.from({ length: count }, () => {
+    const codes = 3 + random(4);
+    return Array.from({ length: 3 + random(maxBlocks - 2) }, (): Weighted => [
+      random(codes), random(codes), 1 + random(3),
+    ]);
+  });
+}
+
+test("minCostFlow: what is left is never below the longest chain", () => {
+  // plain search from one code, shares nothing with the bound
+  const longestFrom = (list: Weighted[], used: boolean[], code: number): number => {
+    let longest = 0;
+    for (const [id, [from, to, weight]] of list.entries()) {
+      if (used[id] || from !== code) continue;
+      used[id] = true;
+      longest = Math.max(longest, weight + longestFrom(list, used, to));
+      used[id] = false;
+    }
+    return longest;
+  };
+
+  for (const list of randomLists(5000, 9)) {
+    const blocks = weightedBlocks(list);
+    const ids = reachable(blocks, buildGraph(blocks), new Uint8Array(blocks.length), 0);
+    const total = ids.reduce((sum, id) => sum + blocks[id].weight, 0);
+
+    assert.ok(total - costOf(list, 0) >= longestFrom(list, [], 0), JSON.stringify(list));
+  }
+});
+
+test("minCostFlow: the cost is the smallest of all possible choices", () => {
+  // here a block is left out, put back and needed again: rare in random sets
+  const switchedTwice: Weighted[] = [
+    [3, 4, 3], [3, 4, 3], [4, 0, 4], [2, 1, 4], [2, 0, 4], [4, 2, 4], [2, 4, 1], [0, 3, 3], [3, 2, 4],
+  ];
+
+  for (const list of [switchedTwice, ...randomLists(1500, 10)]) {
+    const blocks = weightedBlocks(list);
+    const ids = reachable(blocks, buildGraph(blocks), new Uint8Array(blocks.length), 0);
+
+    // every subset of blocks to keep; valid when no code has extra outputs
+    let cheapest = Infinity;
+    for (let mask = 0; mask < 2 ** ids.length; mask++) {
+      const kept = ids.filter((_, bit) => mask & (1 << bit));
+      const cost = ids.reduce((sum, id, bit) => sum + (mask & (1 << bit) ? 0 : blocks[id].weight), 0);
+      if (cost >= cheapest) continue;
+      if (imbalance(blocks, kept, 0).every((value) => value >= 0)) cheapest = cost;
+    }
+
+    assert.equal(costOf(list, 0), cheapest, JSON.stringify(list));
+  }
 });

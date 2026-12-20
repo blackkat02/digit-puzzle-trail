@@ -43,3 +43,61 @@ export function imbalance(blocks: Block[], ids: number[], start: number): number
 
   return balance;
 }
+
+// Smallest total weight of blocks to leave out so that every code balances
+// and only one +1 remains: the end of the chain.
+// Nothing is removed for real, the search never sees this choice.
+export function minCostFlow(blocks: Block[], ids: number[], startBalance: number[]): number {
+  const balance = [...startBalance];
+  const removed = new Uint8Array(blocks.length);
+  let cost = 0;
+
+  while (balance.some((value) => value < 0)) {
+    // 1. cheapest way from any code with extra outputs to every other code
+    const distance: number[] = balance.map((value) => (value < 0 ? 0 : Infinity));
+    const cameBy: number[] = Array(CODE_COUNT).fill(-1); // last block on the way to a code
+    let improved = true;
+
+    while (improved) {
+      improved = false;
+
+      for (const id of ids) {
+        const { from, to, weight } = blocks[id];
+
+        if (!removed[id] && distance[from] + weight < distance[to]) {
+          // leave the block out
+          distance[to] = distance[from] + weight;
+          cameBy[to] = id;
+          improved = true;
+        } else if (removed[id] && distance[to] - weight < distance[from]) {
+          // change the mind: go backwards and put the block back
+          distance[from] = distance[to] - weight;
+          cameBy[from] = id;
+          improved = true;
+        }
+      }
+    }
+
+    // 2. the nearest code with extra inputs
+    let end = -1;
+    for (let code = 0; code < CODE_COUNT; code++) {
+      if (balance[code] <= 0 || distance[code] === Infinity) continue;
+      if (end === -1 || distance[code] < distance[end]) end = code;
+    }
+    if (end === -1) throw new Error("minCostFlow: blocks and balance do not match");
+
+    cost += distance[end];
+    balance[end]--;
+
+    // 3. walk back to the beginning of the way and switch every block on it
+    let code = end;
+    while (cameBy[code] !== -1) {
+      const id = cameBy[code];
+      code = removed[id] ? blocks[id].to : blocks[id].from;
+      removed[id] = removed[id] ? 0 : 1;
+    }
+    balance[code]++;
+  }
+
+  return cost;
+}
