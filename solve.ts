@@ -5,6 +5,7 @@ import { chainToString } from "./chain.ts";
 import { parseFragments } from "./fragments.ts";
 import { checkAnswer } from "./check.ts";
 import { DEFAULT_STRATEGY, strategies } from "./strategies.ts";
+import { peelBound } from "./peelBound.ts";
 
 function main(): void {
   const file = process.argv[2];
@@ -41,6 +42,7 @@ function main(): void {
 
   const bound = localBound(graph, fragments.length);
   console.error(`local bound: ${bound}`);
+  console.error(`peel bound: ${peelBound(edges)}`);
 
   const name = process.argv[3] ?? DEFAULT_STRATEGY;
   const strategy = strategies.get(name);
