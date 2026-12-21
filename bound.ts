@@ -46,6 +46,8 @@ export function imbalance(blocks: Block[], ids: number[], start: number): number
 
 // Smallest total weight of blocks to leave out so that every code balances
 // and only one +1 remains: the end of the chain.
+// Connectivity is not checked, so the rest may be more than one chain can take:
+// that is why the result gives an upper bound, not the answer.
 // Nothing is removed for real, the search never sees this choice.
 export function minCostFlow(blocks: Block[], ids: number[], startBalance: number[]): number {
   const balance = [...startBalance];
