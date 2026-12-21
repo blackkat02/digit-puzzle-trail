@@ -25,5 +25,9 @@ test("rejects a bad length", () => {
 });
 
 test("rejects non-digits", () => {
-  assert.notEqual(checkAnswer(SAMPLE, "24846080177a09224860"), null);
+  // other rules reject this answer too, so check the message
+  assert.equal(
+    checkAnswer(SAMPLE, "24846080177a09224860"),
+    "answer must contain only digits",
+  );
 });
