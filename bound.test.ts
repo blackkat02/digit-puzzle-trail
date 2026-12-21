@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { imbalance, minCostFlow, reachable } from "./bound.ts";
+import { imbalance, minCostFlow, reachable, sortByBound } from "./bound.ts";
 import { buildGraph, parseEdges } from "./graph.ts";
 import { toBlocks, type Block } from "./prepare.ts";
 
@@ -222,4 +222,29 @@ test("minCostFlow: the cost is the smallest of all possible choices", () => {
 
     assert.equal(costOf(list, 0), cheapest, JSON.stringify(list));
   }
+});
+
+const pairs = (blocks: Block[]): string[] => blocks.map(({ from, to }) => `${from}>${to}`);
+
+test("sortByBound: blocks with the highest start bound go first", () => {
+  // bounds: 12 -> 6, 34 -> 5, 90 -> 1
+  const blocks = weightedBlocks([[90, 91, 1], [12, 34, 1], [34, 56, 1], [34, 78, 5]]);
+  assert.deepEqual(pairs(sortByBound(blocks)), ["12>34", "34>56", "34>78", "90>91"]);
+});
+
+test("sortByBound: the bound decides, not the weight of the block", () => {
+  // 10 -> 20 weighs 1, but 4 can be collected from code 10
+  const blocks = weightedBlocks([[50, 60, 3], [10, 20, 1], [20, 30, 3]]);
+  assert.deepEqual(pairs(sortByBound(blocks)), ["10>20", "50>60", "20>30"]);
+});
+
+test("sortByBound: does not change the input", () => {
+  const blocks = weightedBlocks([[90, 91, 1], [12, 34, 1], [34, 56, 1]]);
+  const copy = [...blocks];
+  sortByBound(blocks);
+  assert.deepEqual(blocks, copy);
+});
+
+test("sortByBound: no blocks", () => {
+  assert.deepEqual(sortByBound([]), []);
 });

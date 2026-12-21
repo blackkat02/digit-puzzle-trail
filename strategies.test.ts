@@ -61,3 +61,14 @@ test("source.txt: flow finds 67 fragments with far fewer calls", () => {
   // blocks without the bound: 156 024 654 calls
   assert.equal(calls, 109924);
 });
+
+test("source.txt: sorted starts need fewer calls than flow", () => {
+  const text = readFileSync(new URL("./data/source.txt", import.meta.url), "utf8");
+  const edges = parseEdges(parseFragments(text).fragments);
+  const { path, calls } = strategies.get("sorted")!(edges);
+
+  assert.equal(path.length, 67);
+  assert.ok(isChain(edges, path));
+  // flow in file order: 109 924 calls
+  assert.equal(calls, 50481);
+});
