@@ -32,13 +32,13 @@ export function search(edges: Block[], graph: Graph, bound?: Bound): SearchResul
     const { to } = edges[id];
 
     const hopeless = bound !== undefined
-      && path.length % 5 === 0 
+      && path.length % 5 === 0
       && len + bound(used, to) <= bestLen;
 
     if (!hopeless) {
       for (const nextId of graph.adj[to]) {
         if (!used[nextId]) take(nextId);
-      } 
+      }
     }
 
     path.pop();

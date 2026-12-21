@@ -1,7 +1,7 @@
 import { buildGraph, type Edge } from "./graph.ts";
 import { search, type SearchResult, type Bound } from "./search.ts";
 import { mergeForced, mergeLoops, toBlocks, type Block } from "./prepare.ts";
-import { flowBound } from "./bound.ts";
+import { flowBound, sortByBound } from "./bound.ts";
 
 export type Strategy = (edges: Edge[]) => SearchResult;
 
@@ -19,6 +19,7 @@ export const strategies = new Map<string, Strategy>([
   ["brute", (edges) => solveBlocks(toBlocks(edges))],
   ["blocks", (edges) => solveBlocks(mergeForced(mergeLoops(toBlocks(edges))))],
   ["flow", (edges) => solveBlocks(mergeForced(mergeLoops(toBlocks(edges))), true)],
+  ["sorted", (edges) => solveBlocks(sortByBound(mergeForced(mergeLoops(toBlocks(edges)))), true)],
 ]);
 
-export const DEFAULT_STRATEGY = "flow";
+export const DEFAULT_STRATEGY = "sorted";

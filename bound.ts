@@ -1,4 +1,4 @@
-import { CODE_COUNT, type Graph } from "./graph.ts";
+import { buildGraph, CODE_COUNT, parseEdges, type Graph } from "./graph.ts";
 import type { Block } from "./prepare.ts";
 
 // Indexes of unused blocks that can still be reached from the start code.
@@ -116,4 +116,16 @@ export function flowBound(
   }
 
   return total - cost;
+}
+
+export function sortByBound(blocks: Block[]): Block[] {
+  const graph = buildGraph(blocks);
+  const used = new Uint8Array(blocks.length);
+
+  const ceils: number[] = [];
+  for (let code = 0; code < CODE_COUNT; code++) {
+    ceils.push(flowBound(blocks, graph, used, code));
+  }
+
+  return [...blocks].sort((a, b) => ceils[b.from] - ceils[a.from]);
 }
