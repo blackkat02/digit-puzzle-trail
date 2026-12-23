@@ -21,6 +21,7 @@
   },
   "devDependencies": {
     "@types/node": "^22.20.8",
+    "cytoscape": "^3.35.1",
     "typescript": "^7.0.2"
   }
 }
